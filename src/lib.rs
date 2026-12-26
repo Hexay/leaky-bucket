@@ -869,24 +869,24 @@ impl RateLimiter {
             return None;
         }
 
-        // Time elapsed in milliseconds since the last deadline.
-        let millis = self.interval.as_millis();
-        let since = now.saturating_duration_since(deadline).as_millis();
+        // Time elapsed in nanoseconds since the last deadline.
+        let nanos = self.interval.as_nanos();
+        let since = now.saturating_duration_since(deadline).as_nanos();
 
-        let periods = usize::try_from(since / millis + 1).unwrap_or(usize::MAX);
+        let periods = usize::try_from(since / nanos + 1).unwrap_or(usize::MAX);
 
         let tokens = periods
             .checked_mul(self.refill)
             .unwrap_or(MAX_BALANCE)
             .min(MAX_BALANCE);
 
-        let rem = u64::try_from(since % millis).unwrap_or(u64::MAX);
+        let rem = u64::try_from(since % nanos).unwrap_or(u64::MAX);
 
         // Calculated time remaining until the next deadline.
         let deadline = now
             + self
                 .interval
-                .saturating_sub(time::Duration::from_millis(rem));
+                .saturating_sub(time::Duration::from_nanos(rem));
 
         Some((tokens, deadline))
     }

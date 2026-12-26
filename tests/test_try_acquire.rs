@@ -3,7 +3,7 @@ use std::pin::pin;
 use std::task::{Context, Waker};
 
 use leaky_bucket::RateLimiter;
-use tokio::time;
+use tokio::time::{self, Duration};
 
 #[tokio::test(flavor = "current_thread", start_paused = true)]
 async fn test_try_acquire() {
@@ -46,4 +46,19 @@ async fn test_try_acquire_max() {
     let limiter = RateLimiter::builder().refill(100).initial(1).max(1).build();
     time::sleep(limiter.interval()).await;
     assert!(!limiter.try_acquire(2));
+}
+
+#[tokio::test(flavor = "current_thread", start_paused = true)]
+async fn test_interval_with_fraction_of_millisecond() {
+    let limiter = RateLimiter::builder()
+        .refill(10)
+        .max(100_000)
+        .interval(Duration::from_micros(1500))
+        .build();
+
+    time::sleep(Duration::from_secs(3)).await;
+
+    // 3 s have 2000 intervals of 1.5 ms.
+    assert!(limiter.try_acquire(20_000));
+    assert!(!limiter.try_acquire(1));
 }
